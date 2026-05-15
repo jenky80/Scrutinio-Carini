@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cruscotto Scrutinio — Carini 2026</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0d0d0c;--s:#1a1a18;--s2:#222220;--bo:rgba(255,255,255,.1);--t:#f0efe9;--t2:#9b9b92;--t3:#6b6b64;--blue:#378ADD;--bll:rgba(24,95,165,.2);--green:#97C459;--gll:rgba(59,109,17,.2);--amber:#EF9F27;--all:rgba(133,79,11,.25);--red:#F09595;--rll:rgba(163,45,45,.2);}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'IBM Plex Sans',sans-serif;background:var(--bg);color:var(--t);min-height:100vh}
+.header{background:#111110;border-bottom:1px solid var(--bo);padding:12px 24px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:100;flex-wrap:wrap}
+.header h1{font-size:16px;font-weight:600;flex:1;min-width:200px}
+.header-badges{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.badge{font-size:11px;padding:4px 10px;border-radius:4px;font-family:'IBM Plex Mono',monospace;font-weight:500}
+.badge-live{background:rgba(151,196,89,.2);color:#97C459;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.6}}
+.badge-time{background:var(--s2);color:var(--t2)}
+.badge-prog{background:var(--bll);color:var(--blue)}
+.content{padding:20px 24px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.metric{background:var(--s);border:1px solid var(--bo);border-radius:10px;padding:14px 16px}
+.metric .lbl{font-size:10px;color:var(--t2);text-transform:uppercase;letter-spacing:.07em;margin-bottom:5px}
+.metric .val{font-size:24px;font-weight:600;line-height:1;font-family:'IBM Plex Mono',monospace}
+.metric .sub{font-size:11px;color:var(--t3);margin-top:4px}
+.card{background:var(--s);border:1px solid var(--bo);border-radius:10px;padding:16px;margin-bottom:16px}
+.ct{font-size:10px;font-family:'IBM Plex Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--t2);margin-bottom:12px}
+.cw{position:relative;width:100%}
+.h200{height:200px}.h240{height:240px}.h280{height:280px}.h160{height:160px}
+
+/* Config card */
+.config-card{background:var(--s2);border:1px solid var(--bo);border-radius:10px;padding:14px 16px;margin-bottom:16px}
+.config-title{font-size:12px;font-weight:600;color:var(--t);margin-bottom:10px}
+.config-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.config-row input{flex:1;min-width:280px;padding:9px 12px;font-size:12px;font-family:'IBM Plex Mono',monospace;background:#111110;border:1px solid var(--bo);border-radius:6px;color:var(--t);word-break:break-all}
+.config-row input:focus{outline:none;border-color:var(--blue)}
+.btn{padding:9px 16px;border:none;border-radius:6px;font-size:12px;font-family:'IBM Plex Sans',sans-serif;cursor:pointer;font-weight:500;white-space:nowrap}
+.btn-primary{background:var(--blue);color:#fff}
+.btn-secondary{background:var(--s);color:var(--t2);border:1px solid var(--bo)}
+.config-help{font-size:11px;color:var(--t3);line-height:1.6}
+.config-steps{background:#111110;border-radius:6px;padding:10px 12px;margin-top:8px;font-size:11px;color:var(--t2);line-height:1.9}
+.config-steps code{background:var(--s2);padding:1px 5px;border-radius:3px;font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--blue)}
+
+/* Candidati bars */
+.cand-row{display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.cand-name{font-size:13px;font-weight:500;min-width:130px}
+.cand-bar-bg{flex:1;min-width:100px;background:var(--s2);border-radius:3px;height:26px;overflow:hidden;position:relative}
+.cand-bar-fill{height:100%;border-radius:3px;display:flex;align-items:center;padding-left:8px;font-size:11px;font-weight:600;color:#fff;transition:width .6s ease;white-space:nowrap;min-width:2px}
+.cand-soglia{position:absolute;top:0;bottom:0;width:2px;background:var(--green);opacity:.8}
+.cand-voti{font-size:13px;font-weight:600;min-width:60px;text-align:right;font-family:'IBM Plex Mono',monospace}
+.cand-pct{font-size:12px;color:var(--t2);min-width:46px;text-align:right;font-family:'IBM Plex Mono',monospace}
+.cand-proj{font-size:11px;min-width:80px;text-align:right;color:var(--t3)}
+.cand-esito{font-size:10px;min-width:80px;text-align:right}
+.pill{display:inline-block;font-size:10px;padding:2px 7px;border-radius:3px;font-weight:500;font-family:'IBM Plex Mono',monospace}
+.p-g{background:var(--gll);color:var(--green)}
+.p-b{background:var(--bll);color:var(--blue)}
+.p-a{background:var(--all);color:var(--amber)}
+.p-r{background:var(--rll);color:var(--red)}
+
+/* Sezioni grid */
+.sez-grid{display:grid;grid-template-columns:repeat(9,1fr);gap:6px;margin-bottom:8px}
+.sez-item{background:var(--s2);border-radius:5px;padding:6px 4px;text-align:center;font-size:11px;font-family:'IBM Plex Mono',monospace;border:1px solid transparent;cursor:default}
+.sez-item.ok{background:rgba(59,109,17,.3);color:var(--green);border-color:rgba(151,196,89,.3)}
+.sez-lbl{font-size:8px;color:var(--t3);margin-bottom:1px}
+.sez-num{font-size:14px;font-weight:600}
+
+/* Alert */
+.alert{border-radius:7px;padding:10px 14px;font-size:12px;line-height:1.7;margin-bottom:14px;border-left:3px solid}
+.al-g{background:var(--gll);color:var(--green);border-color:var(--green)}
+.al-b{background:var(--bll);color:var(--blue);border-color:var(--blue)}
+.al-a{background:var(--all);color:var(--amber);border-color:var(--amber)}
+.al-r{background:var(--rll);color:var(--red);border-color:var(--red)}
+
+/* Table */
+table{width:100%;border-collapse:collapse;font-size:12px}
+thead th{text-align:left;padding:6px 8px;border-bottom:1px solid var(--bo);font-size:10px;color:var(--t2);font-family:'IBM Plex Mono',monospace;letter-spacing:.04em}
+tbody td{padding:5px 8px;border-bottom:.5px solid rgba(255,255,255,.05);color:var(--t)}
+tbody tr:hover td{background:var(--s2)}
+.pill-cs{background:rgba(24,95,165,.2);color:var(--blue)}
+.pill-cd{background:rgba(133,79,11,.25);color:var(--amber)}
+.pill-gal{background:rgba(59,109,17,.2);color:var(--green)}
+.pill-pel{background:var(--s2);color:var(--t2)}
+
+@media(max-width:900px){.grid4{grid-template-columns:1fr 1fr}.grid2{grid-template-columns:1fr}.sez-grid{grid-template-columns:repeat(5,1fr)}}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>📊 Scrutinio Carini 2026</h1>
+  <div class="header-badges">
+    <span class="badge badge-live" id="live-badge">● LIVE</span>
+    <span class="badge badge-time" id="last-update">—</span>
+    <span class="badge badge-prog" id="sez-badge">0 / 27 sezioni</span>
+  </div>
+  <button class="btn btn-secondary" style="font-size:11px" onclick="fetchData()">↻ Aggiorna ora</button>
+</div>
+
+<div class="content">
+
+<!-- CONFIG -->
+<div class="config-card" id="config-area">
+  <div class="config-title">⚙️ Collega Google Sheet</div>
+  <div class="config-row">
+    <input type="text" id="csv-url" placeholder="Incolla qui il link CSV del Google Sheet..." oninput="saveUrl()">
+    <button class="btn btn-primary" onclick="fetchData()">▶ Connetti</button>
+  </div>
+  <div class="config-steps">
+    <strong style="color:var(--t)">Come ottenere il link CSV:</strong><br>
+    1. Apri il Google Sheet collegato al Form → <strong>Condividi → Chiunque con il link → Visualizzatore</strong><br>
+    2. Copia l'ID dalla URL: <code>docs.google.com/spreadsheets/d/<strong>[ID]</strong>/edit</code><br>
+    3. Costruisci il link: <code>https://docs.google.com/spreadsheets/d/<strong>[ID]</strong>/export?format=csv&gid=0</code><br>
+    4. Incollalo sopra e clicca Connetti
+  </div>
+</div>
+
+<div id="alert-area"></div>
+
+<!-- KPI -->
+<div class="grid4">
+  <div class="metric"><div class="lbl">Sezioni scrutinate</div><div class="val" id="kpi-sez">—</div><div class="sub" id="kpi-sez-pct">in attesa dati</div></div>
+  <div class="metric"><div class="lbl">Votanti rilevati</div><div class="val" id="kpi-vot">—</div><div class="sub" id="kpi-aff">—</div></div>
+  <div class="metric"><div class="lbl">Soglia 40%+1</div><div class="val" style="color:var(--green)" id="kpi-soglia">—</div><div class="sub">sui voti validi</div></div>
+  <div class="metric"><div class="lbl">In testa</div><div class="val" style="font-size:16px" id="kpi-leader">—</div><div class="sub" id="kpi-gap">—</div></div>
+</div>
+
+<!-- CANDIDATI -->
+<div class="card">
+  <div class="ct">Voti a sindaco — aggiornamento in tempo reale · linea verde = soglia 40%+1</div>
+  <div id="cand-bars"><div style="color:var(--t3);font-size:12px;text-align:center;padding:20px">In attesa dati dallo Sheet...</div></div>
+</div>
+
+<!-- GRAFICI -->
+<div class="grid2">
+  <div class="card">
+    <div class="ct">Distribuzione % voti sindaco</div>
+    <div class="cw h200"><canvas id="cTorta" role="img" aria-label="Torta voti">Dati.</canvas></div>
+  </div>
+  <div class="card">
+    <div class="ct">Progressione cumulativa — Gambino vs Covello</div>
+    <div class="cw h200"><canvas id="cProg" role="img" aria-label="Progressione">Dati.</canvas></div>
+  </div>
+</div>
+
+<!-- SEZIONI -->
+<div class="card">
+  <div class="ct">Stato 27 sezioni</div>
+  <div style="display:flex;gap:14px;font-size:11px;color:var(--t2);margin-bottom:10px;flex-wrap:wrap">
+    <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:rgba(59,109,17,.4);margin-right:4px"></span>Scrutinata</span>
+    <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--s2);margin-right:4px"></span>In attesa</span>
+  </div>
+  <div class="sez-grid" id="sez-grid">
+    <!-- filled by JS -->
+  </div>
+</div>
+
+<!-- LISTE -->
+<div class="card">
+  <div class="ct">Voti di lista — coalizioni</div>
+  <div class="grid2" style="margin-bottom:12px">
+    <div class="cw h200"><canvas id="cListe" role="img" aria-label="Liste">Dati.</canvas></div>
+    <div class="cw h200"><canvas id="cCoal" role="img" aria-label="Coalizioni">Dati.</canvas></div>
+  </div>
+  <div style="overflow-x:auto">
+  <table>
+    <thead><tr><th>Coal.</th><th>Lista</th><th>Voti parz.</th><th>%</th><th>Proiezione</th></tr></thead>
+    <tbody id="tb-liste"></tbody>
+  </table>
+  </div>
+</div>
+
+<!-- DETTAGLIO SEZIONI -->
+<div class="card">
+  <div class="ct">Dettaglio sezioni scrutinate</div>
+  <div style="overflow-x:auto">
+  <table>
+    <thead><tr><th>Sez.</th><th>Zona</th><th>Votanti</th><th>Validi</th><th style="color:#378ADD">Gambino</th><th style="color:#EF9F27">Covello</th><th style="color:#97C459">Gallina</th><th style="color:#888780">Pellerito</th><th>Inviato da</th><th>Ore</th></tr></thead>
+    <tbody id="tb-sezioni"></tbody>
+  </table>
+  </div>
+</div>
+
+</div><!-- /content -->
+
+<script>
+// ── COSTANTI ─────────────────────────────────────────────────────
+const ZONE={1:'Carini',2:'Carini',3:'Carini',4:'Carini',5:'Carini',6:'Carini',7:'Carini',8:'Carini',9:'Carini',10:'P.Agliastrelli',11:'P.Agliastrelli',12:'P.Agliastrelli',13:'P.Agliastrelli',14:'P.Agliastrelli',15:'P.Agliastrelli',16:'P.Agliastrelli',17:'P.Agliastrelli',18:'Villagrazia',19:'Villagrazia',20:'Villagrazia',21:'Villagrazia',22:'Villagrazia',23:'Villagrazia',24:'Villagrazia',25:'Villagrazia',26:'Villagrazia',27:'Villagrazia'};
+const ELETTORI_SEZ={1:1771,2:1506,3:1504,4:1411,5:1495,6:1532,7:1486,8:1364,9:1304,10:1362,11:1396,12:1322,13:1251,14:1437,15:1564,16:1361,17:1486,18:1349,19:1399,20:1476,21:1658,22:1236,23:1269,24:1656,25:1227,26:1427,27:1538};
+const TOT_ELETTORI=38787;
+
+const LISTE=[
+  {id:'cs1',n:"Con Tutta l'Anima",c:'CS',col:'#185FA5'},
+  {id:'cs2',n:"Avanti Carini – PD",c:'CS',col:'#0C447C'},
+  {id:'cs3',n:"Germoglio",c:'CS',col:'#85B7EB'},
+  {id:'cs4',n:"Carini si Sveglia – M5S",c:'CS',col:'#5DCAA5'},
+  {id:'cs5',n:"Carini Oltre",c:'CS',col:'#378ADD'},
+  {id:'cs6',n:"Azione Popolare",c:'CS',col:'#B5D4F4'},
+  {id:'cd1',n:"Cambiamo Carini",c:'CD',col:'#854F0B'},
+  {id:'cd2',n:"Covello Sindaco",c:'CD',col:'#A32D2D'},
+  {id:'cd3',n:"Radici e Progresso",c:'CD',col:'#EF9F27'},
+  {id:'cd4',n:"Giovani Idee",c:'CD',col:'#E24B4A'},
+  {id:'cd5',n:"Fratelli d'Italia",c:'CD',col:'#F0997B'},
+  {id:'cd6',n:"Forza Italia",c:'CD',col:'#BA7517'},
+  {id:'cd7',n:"Grande Sicilia – Lega",c:'CD',col:'#D4B483'},
+  {id:'cd8',n:"Noi con la Sicilia",c:'CD',col:'#F5C4B3'},
+  {id:'alt1',n:"Gallina Sindaco (ScN)",c:'GAL',col:'#3B6D11'},
+  {id:'alt4',n:"Cittadini Attivi",c:'GAL',col:'#639922'},
+  {id:'alt5',n:"Una Marcia in Più",c:'GAL',col:'#97C459'},
+  {id:'alt3',n:"Noi Moderati",c:'PEL',col:'#888780'},
+];
+const CANDS=[
+  {id:'gambino',n:'Gambino',col:'#378ADD'},
+  {id:'covello',n:'Covello',col:'#EF9F27'},
+  {id:'gallina',n:'Gallina',col:'#97C459'},
+  {id:'pellerito',n:'Pellerito',col:'#888780'},
+];
+
+// ── COLONNE FORM (ordine domande nel Sheet) ──────────────────────
+// Il Google Form genera queste colonne nell'ordine esatto delle domande:
+// 0:Timestamp 1:Sezione 2:Nome 3:Votanti 4:Nulle 5:Validi
+// 6:Gambino_sind 7:Covello_sind 8:Gallina_sind 9:Pellerito_sind
+// 10:cs1 11:cs2 12:cs3 13:cs4 14:cs5 15:cs6
+// 16:cd1 17:cd2 18:cd3 19:cd4 20:cd5 21:cd6 22:cd7 23:cd8
+// 24:alt1 25:alt4 26:alt5 27:alt3 28:Note
+const COL={
+  timestamp:0, sezione:1, nome:2, votanti:3, nulle:4, validi:5,
+  gambino:6, covello:7, gallina:8, pellerito:9,
+  cs1:10,cs2:11,cs3:12,cs4:13,cs5:14,cs6:15,
+  cd1:16,cd2:17,cd3:18,cd4:19,cd5:20,cd6:21,cd7:22,cd8:23,
+  alt1:24,alt4:25,alt5:26,alt3:27, note:28
+};
+
+let csvUrl=localStorage.getItem('scrutinio_csv_url')||'';
+if(csvUrl) document.getElementById('csv-url').value=csvUrl;
+let autoTimer=null;
+let tortaChart=null,progChart=null,listeChart=null,coalChart=null;
+
+function saveUrl(){
+  csvUrl=document.getElementById('csv-url').value.trim();
+  localStorage.setItem('scrutinio_csv_url',csvUrl);
+}
+function fmt(n){return Math.round(n||0).toLocaleString('it-IT');}
+
+// ── CSV PARSER ───────────────────────────────────────────────────
+function parseCSV(text){
+  const lines=text.split('\n').filter(l=>l.trim());
+  if(lines.length<2) return [];
+  return lines.slice(1).map(line=>{
+    // Handle quoted fields
+    const cols=[];
+    let cur='',inQ=false;
+    for(let i=0;i<line.length;i++){
+      const ch=line[i];
+      if(ch==='"'){ inQ=!inQ; }
+      else if(ch===','&&!inQ){ cols.push(cur.trim());cur=''; }
+      else { cur+=ch; }
+    }
+    cols.push(cur.trim());
+    return cols;
+  }).filter(row=>row.length>1&&row[COL.sezione]);
+}
+
+// ── FETCH DATA ────────────────────────────────────────────────────
+async function fetchData(){
+  if(!csvUrl){
+    document.getElementById('alert-area').innerHTML='<div class="alert al-r">Inserisci il link CSV del Google Sheet nella configurazione qui sopra.</div>';
+    return;
+  }
+  document.getElementById('live-badge').textContent='⏳';
+  try{
+    const res=await fetch(csvUrl+'&cachebust='+Date.now());
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    const text=await res.text();
+    const rows=parseCSV(text);
+    renderDashboard(rows);
+    document.getElementById('last-update').textContent=new Date().toLocaleTimeString('it-IT');
+    document.getElementById('alert-area').innerHTML='';
+  }catch(err){
+    document.getElementById('alert-area').innerHTML=`<div class="alert al-r">❌ Errore lettura Sheet: ${err.message}. Verifica che il link CSV sia corretto e che il foglio sia pubblico.</div>`;
+  }
+  document.getElementById('live-badge').textContent='● LIVE';
+}
+
+// ── RENDER ────────────────────────────────────────────────────────
+function renderDashboard(allRows){
+  // Prendi l'ultima riga per ogni sezione (in caso di correzioni)
+  const latest={};
+  allRows.forEach(row=>{
+    const s=row[COL.sezione];
+    if(s) latest[s]=row; // sovrascrive — l'ultima è la più recente
+  });
+  const rows=Object.values(latest);
+  const nSez=rows.length;
+
+  // Totali
+  let totVot=0,totVal=0,totNul=0;
+  let totSind={gambino:0,covello:0,gallina:0,pellerito:0};
+  const totListe={};LISTE.forEach(l=>totListe[l.id]=0);
+  let eletScrutin=0;
+
+  rows.forEach(r=>{
+    const s=parseInt(r[COL.sezione])||0;
+    eletScrutin+=ELETTORI_SEZ[s]||0;
+    totVot+=parseInt(r[COL.votanti])||0;
+    totVal+=parseInt(r[COL.validi])||0;
+    totNul+=parseInt(r[COL.nulle])||0;
+    totSind.gambino+=parseInt(r[COL.gambino])||0;
+    totSind.covello+=parseInt(r[COL.covello])||0;
+    totSind.gallina+=parseInt(r[COL.gallina])||0;
+    totSind.pellerito+=parseInt(r[COL.pellerito])||0;
+    LISTE.forEach(l=>{ totListe[l.id]+=(parseInt(r[COL[l.id]])||0); });
+  });
+
+  // Scala proiezione
+  const scaleFactor=eletScrutin>0?TOT_ELETTORI/eletScrutin:1;
+  const affStimata=eletScrutin>0?(totVot/eletScrutin*100).toFixed(1):null;
+  const soglia=totVal>0?Math.floor(totVal*0.40)+1:0;
+
+  // KPI
+  document.getElementById('kpi-sez').textContent=nSez+'/27';
+  document.getElementById('kpi-sez-pct').textContent=Math.round(nSez/27*100)+'% completato';
+  document.getElementById('sez-badge').textContent=nSez+' / 27 sezioni';
+  document.getElementById('kpi-vot').textContent=fmt(totVot);
+  document.getElementById('kpi-aff').textContent=affStimata?'aff. ~'+affStimata+'%':'—';
+  document.getElementById('kpi-soglia').textContent=soglia>0?fmt(soglia):'—';
+
+  const sortedCands=[...Object.entries(totSind)].sort((a,b)=>b[1]-a[1]);
+  const leaderKey=sortedCands[0][0];
+  const leader=CANDS.find(k=>k.id===leaderKey);
+  if(leader&&sortedCands[0][1]>0){
+    document.getElementById('kpi-leader').textContent=leader.n;
+    document.getElementById('kpi-leader').style.color=leader.col;
+    document.getElementById('kpi-gap').textContent='+'+fmt(sortedCands[0][1]-sortedCands[1][1])+' voti su 2°';
+  }
+
+  // Alert esito
+  if(nSez>0){
+    const g=totSind.gambino, c=totSind.covello;
+    const pctG=totVal>0?g/totVal*100:0, pctC=totVal>0?c/totVal*100:0;
+    const projG=Math.round(g*scaleFactor), projC=Math.round(c*scaleFactor);
+    let aHtml,aCls;
+    if(pctG>=40&&g>c){aHtml=`✅ <strong>Gambino in testa sopra soglia</strong> — ${fmt(g)} voti (${pctG.toFixed(1)}%) su ${nSez} sezioni. Proiezione: ~${fmt(projG)}.`;aCls='al-g';}
+    else if(pctC>=40&&c>g){aHtml=`⚠️ <strong>Covello in testa sopra soglia</strong> — ${fmt(c)} voti (${pctC.toFixed(1)}%). Proiezione: ~${fmt(projC)}.`;aCls='al-a';}
+    else if(g>c){aHtml=`📊 <strong>Gambino in testa</strong> — ${fmt(g)} (${pctG.toFixed(1)}%) su ${nSez} sezioni. Proiezione: ~${fmt(projG)} vs ~${fmt(projC)}. Soglia 40%+1: ${fmt(soglia)}.`;aCls='al-b';}
+    else if(c>g){aHtml=`📊 <strong>Covello in testa</strong> — ${fmt(c)} (${pctC.toFixed(1)}%) su ${nSez} sezioni. Proiezione: ~${fmt(projC)} vs ~${fmt(projG)}.`;aCls='al-a';}
+    else{aHtml=`Dati in arrivo — ${nSez} sezioni inserite.`;aCls='al-b';}
+    document.getElementById('alert-area').innerHTML=`<div class="alert ${aCls}">${aHtml}</div>`;
+  }
+
+  // Barre candidati
+  const maxSind=Math.max(...Object.values(totSind),1);
+  const sogliaW=totVal>0?Math.min(98,soglia/maxSind*100):40;
+  document.getElementById('cand-bars').innerHTML=CANDS.map(k=>{
+    const v=totSind[k.id]||0;
+    const pct=totVal>0?(v/totVal*100).toFixed(1):0;
+    const w=v>0?Math.min(98,v/maxSind*100):0;
+    const proj=nSez>0?Math.round(v*scaleFactor):0;
+    const sopraSoglia=soglia>0&&v>=soglia;
+    const pillHtml=sopraSoglia?`<span class="pill p-g" style="font-size:10px">▲ sopra soglia</span>`:'';
+    return `<div class="cand-row">
+      <div class="cand-name" style="color:${k.col}">${k.n}</div>
+      <div class="cand-bar-bg">
+        <div class="cand-bar-fill" style="width:${w}%;background:${k.col}">${v>30?fmt(v):''}</div>
+        <div class="cand-soglia" style="left:${sogliaW}%" title="Soglia 40%+1 = ${fmt(soglia)}"></div>
+      </div>
+      <div class="cand-voti" style="color:${k.col}">${fmt(v)}</div>
+      <div class="cand-pct">${pct}%</div>
+      <div class="cand-proj">${nSez>0?'→ ~'+fmt(proj):''}</div>
+      <div class="cand-esito">${pillHtml}</div>
+    </div>`;
+  }).join('');
+
+  // Charts
+  updateTorta(totSind);
+  updateProg(rows);
+  updateListe(totListe,scaleFactor);
+
+  // Griglia sezioni
+  const scrutinate=new Set(rows.map(r=>parseInt(r[COL.sezione])));
+  document.getElementById('sez-grid').innerHTML=Array.from({length:27},(_,i)=>i+1).map(s=>`
+    <div class="sez-item ${scrutinate.has(s)?'ok':''}">
+      <div class="sez-lbl">${ZONE[s]?.split(' ')[0]?.slice(0,3)||''}</div>
+      <div class="sez-num">${s}</div>
+    </div>`).join('');
+
+  // Tabella sezioni
+  document.getElementById('tb-sezioni').innerHTML=rows
+    .sort((a,b)=>parseInt(a[COL.sezione])-parseInt(b[COL.sezione]))
+    .map(r=>{
+      const s=parseInt(r[COL.sezione])||0;
+      const ts=r[COL.timestamp]||'';
+      const ora=ts.includes('/')&&ts.includes(':') ? ts.split(' ')[1]?.slice(0,5)||ts : ts.slice(11,16)||ts;
+      return `<tr>
+        <td style="font-weight:600">${s}</td>
+        <td style="font-size:11px;color:var(--t2)">${ZONE[s]||r[COL.sezione]}</td>
+        <td style="font-family:'IBM Plex Mono',monospace">${fmt(r[COL.votanti])}</td>
+        <td style="font-family:'IBM Plex Mono',monospace">${fmt(r[COL.validi])}</td>
+        <td style="font-family:'IBM Plex Mono',monospace;color:#378ADD">${fmt(r[COL.gambino])}</td>
+        <td style="font-family:'IBM Plex Mono',monospace;color:#EF9F27">${fmt(r[COL.covello])}</td>
+        <td style="font-family:'IBM Plex Mono',monospace;color:#97C459">${fmt(r[COL.gallina])}</td>
+        <td style="font-family:'IBM Plex Mono',monospace;color:#888780">${fmt(r[COL.pellerito])}</td>
+        <td style="font-size:11px;color:var(--t2)">${r[COL.nome]||''}</td>
+        <td style="font-size:11px;color:var(--t3)">${ora}</td>
+      </tr>`;
+    }).join('');
+}
+
+function updateTorta(totSind){
+  const data=CANDS.map(k=>totSind[k.id]||0);
+  if(tortaChart){tortaChart.data.datasets[0].data=data;tortaChart.update();}
+  else{tortaChart=new Chart(document.getElementById('cTorta'),{
+    type:'doughnut',
+    data:{labels:CANDS.map(k=>k.n),datasets:[{data,backgroundColor:CANDS.map(k=>k.col),borderWidth:2,borderColor:'#1a1a18'}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#9b9b92',font:{size:10},boxWidth:10}}}}
+  });}
+}
+
+function updateProg(rows){
+  const sorted=rows.sort((a,b)=>parseInt(a[COL.sezione])-parseInt(b[COL.sezione]));
+  let cumG=0,cumC=0;
+  const labels=[],dG=[],dC=[];
+  sorted.forEach(r=>{
+    cumG+=parseInt(r[COL.gambino])||0;
+    cumC+=parseInt(r[COL.covello])||0;
+    labels.push('S'+r[COL.sezione]);
+    dG.push(cumG);dC.push(cumC);
+  });
+  if(progChart){
+    progChart.data.labels=labels;
+    progChart.data.datasets[0].data=dG;
+    progChart.data.datasets[1].data=dC;
+    progChart.update();
+  } else {
+    progChart=new Chart(document.getElementById('cProg'),{type:'line',
+      data:{labels,datasets:[
+        {label:'Gambino',data:dG,borderColor:'#378ADD',backgroundColor:'rgba(55,138,221,.1)',fill:true,tension:.3,pointRadius:3},
+        {label:'Covello',data:dC,borderColor:'#EF9F27',backgroundColor:'transparent',tension:.3,pointRadius:3}
+      ]},
+      options:{responsive:true,maintainAspectRatio:false,
+        plugins:{legend:{labels:{color:'#9b9b92',font:{size:10},boxWidth:10}}},
+        scales:{y:{ticks:{color:'#6b6b64',callback:v=>fmt(v)}},x:{ticks:{color:'#6b6b64',font:{size:9},maxRotation:0}}}}
+    });
+  }
+}
+
+function updateListe(totListe,scaleFactor){
+  const totAll=Object.values(totListe).reduce((a,v)=>a+v,0);
+  const sorted=[...LISTE].map(l=>({...l,v:totListe[l.id]||0})).sort((a,b)=>b.v-a.v);
+  const top10=sorted.filter(l=>l.v>0).slice(0,10);
+
+  // Tabella
+  document.getElementById('tb-liste').innerHTML=sorted.map(l=>{
+    const pct=totAll>0?(l.v/totAll*100).toFixed(1):0;
+    const proj=Math.round(l.v*scaleFactor);
+    const pillCls={CS:'pill-cs',CD:'pill-cd',GAL:'pill-gal',PEL:'pill-pel'}[l.c];
+    return `<tr>
+      <td><span class="pill ${pillCls}" style="font-size:9px;padding:1px 5px">${l.c}</span></td>
+      <td>${l.n}</td>
+      <td style="font-family:'IBM Plex Mono',monospace;color:${l.col}">${fmt(l.v)}</td>
+      <td style="font-family:'IBM Plex Mono',monospace">${pct}%</td>
+      <td style="font-family:'IBM Plex Mono',monospace;color:#6b6b64">~${fmt(proj)}</td>
+    </tr>`;
+  }).join('');
+
+  // Chart barre liste
+  if(listeChart){listeChart.data.labels=top10.map(l=>l.n.length>16?l.n.slice(0,15)+'…':l.n);listeChart.data.datasets[0].data=top10.map(l=>l.v);listeChart.data.datasets[0].backgroundColor=top10.map(l=>l.col);listeChart.update();}
+  else{listeChart=new Chart(document.getElementById('cListe'),{type:'bar',
+    data:{labels:top10.map(l=>l.n.length>16?l.n.slice(0,15)+'…':l.n),datasets:[{data:top10.map(l=>l.v),backgroundColor:top10.map(l=>l.col),borderRadius:4}]},
+    options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{display:false}},
+      scales:{x:{ticks:{color:'#6b6b64',callback:v=>v}},y:{ticks:{color:'#9b9b92',font:{size:9}}}}}
+  });}
+
+  // Torta coalizioni
+  const coal={CS:0,CD:0,GAL:0,PEL:0};
+  LISTE.forEach(l=>{coal[l.c]+=(totListe[l.id]||0);});
+  if(coalChart){coalChart.data.datasets[0].data=[coal.CS,coal.CD,coal.GAL,coal.PEL];coalChart.update();}
+  else{coalChart=new Chart(document.getElementById('cCoal'),{type:'doughnut',
+    data:{labels:['CS Gambino','CD Covello','Gallina','Pellerito'],datasets:[{data:[coal.CS,coal.CD,coal.GAL,coal.PEL],backgroundColor:['#185FA5','#854F0B','#3B6D11','#888780'],borderWidth:2,borderColor:'#1a1a18'}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#9b9b92',font:{size:10},boxWidth:10}}}}
+  });}
+}
+
+// Inizializza griglia vuota
+document.getElementById('sez-grid').innerHTML=Array.from({length:27},(_,i)=>i+1).map(s=>`
+  <div class="sez-item">
+    <div class="sez-lbl">${ZONE[s]?.split(' ')[0]?.slice(0,3)||''}</div>
+    <div class="sez-num">${s}</div>
+  </div>`).join('');
+
+// Auto-refresh ogni 30 secondi se URL presente
+if(csvUrl){
+  fetchData();
+  autoTimer=setInterval(fetchData,30000);
+}
+</script>
+</body>
+</html>
