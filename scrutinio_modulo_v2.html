@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Scrutinio Carini 2026</title>
+<style>
+:root{
+  --bg:#f5f4f0;--s:#fff;--s2:#f0efe9;--bo:rgba(0,0,0,.12);
+  --t:#1a1a18;--t2:#6b6b64;--t3:#9b9b92;
+  --blue:#185FA5;--bll:#E6F1FB;
+  --green:#3B6D11;--gll:#EAF3DE;
+  --red:#A32D2D;--rll:#FCEBEB;
+  --amber:#854F0B;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,sans-serif;background:var(--bg);color:var(--t);min-height:100vh;padding-bottom:60px}
+
+.header{background:var(--blue);color:#fff;padding:14px 16px 12px;position:sticky;top:0;z-index:100;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.header h1{font-size:18px;font-weight:600;margin-bottom:2px}
+.header p{font-size:12px;opacity:.8}
+
+.content{padding:14px;max-width:520px;margin:0 auto}
+
+.card{background:var(--s);border-radius:14px;padding:14px 16px;margin-bottom:12px;box-shadow:0 1px 4px rgba(0,0,0,.07)}
+.section-lbl{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--t2);margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.section-lbl .dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+
+.field{margin-bottom:12px}
+.field:last-child{margin-bottom:0}
+.field label{display:block;font-size:13px;font-weight:500;color:var(--t);margin-bottom:5px}
+.field select,.field input[type=text]{width:100%;padding:12px 14px;font-size:16px;border:1.5px solid var(--bo);border-radius:10px;background:var(--s);color:var(--t);-webkit-appearance:none;appearance:none}
+.field select:focus,.field input:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(24,95,165,.12)}
+
+/* Griglia numerica 2 colonne */
+.num-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.num-grid.single{grid-template-columns:1fr 1fr 1fr}
+
+.num-field{display:flex;flex-direction:column;gap:4px}
+.num-field label{font-size:12px;color:var(--t2);font-weight:500;line-height:1.3}
+.num-field label strong{display:block;font-size:11px;color:var(--t3);font-weight:400;margin-top:1px}
+.num-input-wrap{display:flex;align-items:center;border:1.5px solid var(--bo);border-radius:10px;overflow:hidden;background:var(--s)}
+.num-input-wrap:focus-within{border-color:var(--blue);box-shadow:0 0 0 3px rgba(24,95,165,.12)}
+.num-btn{background:var(--s2);border:none;width:38px;height:46px;font-size:20px;color:var(--t2);cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;user-select:none;-webkit-user-select:none}
+.num-btn:active{background:var(--bo)}
+.num-input{flex:1;border:none;text-align:center;font-size:18px;font-weight:700;font-family:monospace;background:transparent;color:var(--t);padding:0;min-width:0;height:46px}
+.num-input:focus{outline:none}
+/* rimuovi frecce spinner */
+.num-input::-webkit-outer-spin-button,.num-input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.num-input[type=number]{-moz-appearance:textfield}
+
+.coal-header{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;padding:6px 10px;border-radius:7px;margin-bottom:10px}
+.coal-cs{background:var(--bll);color:#0C447C}
+.coal-cd{background:#FAEEDA;color:#633806}
+.coal-gal{background:var(--gll);color:#27500A}
+.coal-pel{background:var(--s2);color:var(--t2)}
+
+.totale-row{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:var(--s2);border-radius:8px;margin-top:10px;margin-bottom:2px}
+.totale-lbl{font-size:12px;color:var(--t2)}
+.totale-val{font-size:17px;font-weight:700;font-family:monospace}
+
+.alert{border-radius:10px;padding:12px 14px;font-size:13px;line-height:1.6;margin-bottom:12px;border-left:3px solid}
+.al-ok{background:var(--gll);color:#27500A;border-color:var(--green)}
+.al-err{background:var(--rll);color:#791F1F;border-color:var(--red)}
+.al-warn{background:#FAEEDA;color:#633806;border-color:#EF9F27}
+.al-info{background:var(--bll);color:#0C447C;border-color:var(--blue)}
+
+.btn-submit{
+  width:100%;padding:16px;background:var(--blue);color:#fff;
+  border:none;border-radius:14px;font-size:17px;font-weight:600;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;
+  margin-top:4px;box-shadow:0 3px 10px rgba(24,95,165,.3)
+}
+.btn-submit:active{transform:scale(.98);opacity:.92}
+.btn-submit:disabled{background:#9b9b92;box-shadow:none;cursor:not-allowed}
+
+/* Config URL — nascosto di default, mostra solo se non configurato */
+.config-section{background:var(--s);border-radius:14px;padding:14px 16px;margin-bottom:12px;border:2px dashed var(--bo)}
+.config-section input{width:100%;padding:10px 12px;font-size:12px;font-family:monospace;border:1.5px solid var(--bo);border-radius:8px;background:var(--bg);color:var(--t);word-break:break-all;margin-top:6px}
+.config-section input:focus{outline:none;border-color:var(--blue)}
+.config-toggle{background:transparent;border:none;color:var(--t3);font-size:12px;cursor:pointer;padding:4px 0;text-decoration:underline}
+
+.step-badge{display:inline-block;background:var(--blue);color:#fff;border-radius:50%;width:20px;height:20px;font-size:11px;font-weight:700;text-align:center;line-height:20px;margin-right:4px;flex-shrink:0}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🗳️ Scrutinio Carini 2026</h1>
+  <p id="header-sub">Inserimento dati sezione</p>
+</div>
+
+<div class="content">
+
+<div id="msg-area"></div>
+
+<!-- CONFIG (visibile solo se URL non impostato) -->
+<div class="config-section" id="config-section">
+  <div style="font-size:13px;font-weight:600;color:var(--t);margin-bottom:4px">⚙️ Configurazione iniziale</div>
+  <div style="font-size:12px;color:var(--t2);line-height:1.6;margin-bottom:6px">
+    Incolla qui il link CSV del Google Sheet collegato al Form.<br>
+    Formato: <code style="font-size:11px;background:var(--s2);padding:1px 4px;border-radius:3px">https://docs.google.com/spreadsheets/d/<strong>[ID]</strong>/export?format=csv</code>
+  </div>
+  <input type="url" id="sheet-url" placeholder="https://docs.google.com/spreadsheets/d/..." oninput="saveSheetUrl()">
+  <div style="font-size:11px;color:var(--t3);margin-top:6px">Viene salvato su questo dispositivo. Serve al coordinatore per verificare i dati inviati.</div>
+</div>
+<button class="config-toggle" onclick="toggleConfig()" id="config-toggle" style="display:none">⚙️ Modifica URL sheet</button>
+
+<!-- SEZIONE -->
+<div class="card">
+  <div class="section-lbl"><div class="dot" style="background:var(--blue)"></div>Sezione</div>
+  <div class="field">
+    <label for="sezione">Numero sezione *</label>
+    <select id="sezione" onchange="onSezioneChange()">
+      <option value="">— Seleziona —</option>
+      <optgroup label="Carini (sez. 1–9)">
+        <option value="1">1 — Carini</option><option value="2">2 — Carini</option>
+        <option value="3">3 — Carini</option><option value="4">4 — Carini</option>
+        <option value="5">5 — Carini</option><option value="6">6 — Carini</option>
+        <option value="7">7 — Carini</option><option value="8">8 — Carini</option>
+        <option value="9">9 — Carini</option>
+      </optgroup>
+      <optgroup label="Piano Agliastrelli (sez. 10–17)">
+        <option value="10">10 — P.Agliastrelli</option><option value="11">11 — P.Agliastrelli</option>
+        <option value="12">12 — P.Agliastrelli</option><option value="13">13 — P.Agliastrelli</option>
+        <option value="14">14 — P.Agliastrelli</option><option value="15">15 — P.Agliastrelli</option>
+        <option value="16">16 — P.Agliastrelli</option><option value="17">17 — P.Agliastrelli</option>
+      </optgroup>
+      <optgroup label="Villagrazia di Carini (sez. 18–27)">
+        <option value="18">18 — Villagrazia</option><option value="19">19 — Villagrazia</option>
+        <option value="20">20 — Villagrazia</option><option value="21">21 — Villagrazia</option>
+        <option value="22">22 — Villagrazia</option><option value="23">23 — Villagrazia</option>
+        <option value="24">24 — Villagrazia</option><option value="25">25 — Villagrazia</option>
+        <option value="26">26 — Villagrazia</option><option value="27">27 — Villagrazia</option>
+      </optgroup>
+    </select>
+  </div>
+</div>
+
+<!-- AFFLUENZA -->
+<div class="card">
+  <div class="section-lbl"><div class="dot" style="background:#888780"></div>Affluenza</div>
+  <div class="num-grid single">
+    <div class="num-field">
+      <label>Votanti</label>
+      <div class="num-input-wrap">
+        <button class="num-btn" onclick="adj('votanti',-1)">−</button>
+        <input class="num-input" type="number" id="votanti" value="0" min="0" max="2000" oninput="calcValidi();updateTot()">
+        <button class="num-btn" onclick="adj('votanti',1)">+</button>
+      </div>
+    </div>
+    <div class="num-field">
+      <label>Non validi<strong>nulle+bianche</strong></label>
+      <div class="num-input-wrap">
+        <button class="num-btn" onclick="adj('nulle',-1)">−</button>
+        <input class="num-input" type="number" id="nulle" value="0" min="0" max="200" oninput="calcValidi();updateTot()">
+        <button class="num-btn" onclick="adj('nulle',1)">+</button>
+      </div>
+    </div>
+    <div class="num-field">
+      <label>Validi<strong>auto-calcolato</strong></label>
+      <div class="num-input-wrap" style="background:var(--s2)">
+        <input class="num-input" type="number" id="validi" value="0" readonly style="background:var(--s2);color:var(--t2)">
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- VOTI SINDACO -->
+<div class="card">
+  <div class="section-lbl"><div class="dot" style="background:#3B6D11"></div>Voti a Sindaco</div>
+  <div class="num-grid">
+    <div class="num-field">
+      <label style="color:#185FA5;font-weight:600">Gambino</label>
+      <div class="num-input-wrap">
+        <button class="num-btn" onclick="adj('g_sind',-1)">−</button>
+        <input class="num-input" type="number" id="g_sind" value="0" min="0" oninput="updateTot()">
+        <button class="num-btn" onclick="adj('g_sind',1)">+</button>
+      </div>
+    </div>
+    <div class="num-field">
+      <label style="color:#854F0B;font-weight:600">Covello</label>
+      <div class="num-input-wrap">
+        <button class="num-btn" onclick="adj('c_sind',-1)">−</button>
+        <input class="num-input" type="number" id="c_sind" value="0" min="0" oninput="updateTot()">
+        <button class="num-btn" onclick="adj('c_sind',1)">+</button>
+      </div>
+    </div>
+    <div class="num-field">
+      <label style="color:#3B6D11;font-weight:600">Gallina</label>
+      <div class="num-input-wrap">
+        <button class="num-btn" onclick="adj('gal_sind',-1)">−</button>
+        <input class="num-input" type="number" id="gal_sind" value="0" min="0" oninput="updateTot()">
+        <button class="num-btn" onclick="adj('gal_sind',1)">+</button>
+      </div>
+    </div>
+    <div class="num-field">
+      <label style="color:#888780;font-weight:600">Pellerito</label>
+      <div class="num-input-wrap">
+        <button class="num-btn" onclick="adj('pel_sind',-1)">−</button>
+        <input class="num-input" type="number" id="pel_sind" value="0" min="0" oninput="updateTot()">
+        <button class="num-btn" onclick="adj('pel_sind',1)">+</button>
+      </div>
+    </div>
+  </div>
+  <div class="totale-row">
+    <span class="totale-lbl">Totale voti sindaco</span>
+    <span class="totale-val" id="tot-sind">0</span>
+  </div>
+</div>
+
+<!-- LISTE CS -->
+<div class="card">
+  <div class="coal-header coal-cs">CS — Coalizione Gambino</div>
+  <div class="num-grid" id="grid-cs"></div>
+  <div class="totale-row" style="background:var(--bll)">
+    <span class="totale-lbl" style="color:#0C447C">Totale CS</span>
+    <span class="totale-val" style="color:#185FA5" id="tot-cs">0</span>
+  </div>
+</div>
+
+<!-- LISTE CD -->
+<div class="card">
+  <div class="coal-header coal-cd">CD — Coalizione Covello</div>
+  <div class="num-grid" id="grid-cd"></div>
+  <div class="totale-row" style="background:#FAEEDA">
+    <span class="totale-lbl" style="color:#633806">Totale CD</span>
+    <span class="totale-val" style="color:#854F0B" id="tot-cd">0</span>
+  </div>
+</div>
+
+<!-- LISTE GALLINA -->
+<div class="card">
+  <div class="coal-header coal-gal">Coalizione Gallina</div>
+  <div class="num-grid" id="grid-gal"></div>
+  <div class="totale-row" style="background:var(--gll)">
+    <span class="totale-lbl" style="color:#27500A">Totale Gallina</span>
+    <span class="totale-val" style="color:#3B6D11" id="tot-gal">0</span>
+  </div>
+</div>
+
+<!-- PELLERITO -->
+<div class="card">
+  <div class="coal-header coal-pel">Pellerito</div>
+  <div class="num-grid" id="grid-pel"></div>
+  <div class="totale-row">
+    <span class="totale-lbl">Totale Pellerito</span>
+    <span class="totale-val" id="tot-pel">0</span>
+  </div>
+</div>
+
+<!-- TOTALE GENERALE -->
+<div class="card" style="background:var(--s2)">
+  <div class="totale-row" style="background:var(--s);border-radius:10px;margin:0">
+    <span class="totale-lbl" style="font-weight:600;font-size:13px">TOTALE VOTI LISTE</span>
+    <span class="totale-val" id="tot-liste-gen">0</span>
+  </div>
+  <div style="font-size:11px;color:var(--t3);margin-top:8px;text-align:center" id="diff-note"></div>
+</div>
+
+<!-- INVIO -->
+<div id="verifica-area"></div>
+<button class="btn-submit" id="btn-invia" onclick="invia()">
+  📤 Invia dati sezione
+</button>
+
+</div><!-- /content -->
+
+<script>
+// ── LISTE ─────────────────────────────────────────────────────
+const LISTE_CS=[
+  {id:'cs1',n:"Con Tutta l'Anima"},
+  {id:'cs2',n:"Avanti Carini – PD"},
+  {id:'cs3',n:"Germoglio"},
+  {id:'cs4',n:"Carini si Sveglia – M5S"},
+  {id:'cs5',n:"Carini Oltre"},
+  {id:'cs6',n:"Azione Popolare"},
+];
+const LISTE_CD=[
+  {id:'cd1',n:"Cambiamo Carini"},
+  {id:'cd2',n:"Covello Sindaco"},
+  {id:'cd3',n:"Radici e Progresso"},
+  {id:'cd4',n:"Giovani Idee"},
+  {id:'cd5',n:"Fratelli d'Italia"},
+  {id:'cd6',n:"Forza Italia"},
+  {id:'cd7',n:"Grande Sicilia – Lega"},
+  {id:'cd8',n:"Noi con la Sicilia"},
+];
+const LISTE_GAL=[
+  {id:'alt1',n:"Gallina Sindaco (ScN)"},
+  {id:'alt4',n:"Cittadini Attivi"},
+  {id:'alt5',n:"Una Marcia in Più"},
+];
+const LISTE_PEL=[{id:'alt3',n:"Noi Moderati"}];
+
+const ZONE={1:'Carini',2:'Carini',3:'Carini',4:'Carini',5:'Carini',6:'Carini',7:'Carini',8:'Carini',9:'Carini',10:'Piano Agliastrelli',11:'Piano Agliastrelli',12:'Piano Agliastrelli',13:'Piano Agliastrelli',14:'Piano Agliastrelli',15:'Piano Agliastrelli',16:'Piano Agliastrelli',17:'Piano Agliastrelli',18:'Villagrazia',19:'Villagrazia',20:'Villagrazia',21:'Villagrazia',22:'Villagrazia',23:'Villagrazia',24:'Villagrazia',25:'Villagrazia',26:'Villagrazia',27:'Villagrazia'};
+
+let sheetUrl=localStorage.getItem('scrutinio_sheet_url')||'';
+
+function saveSheetUrl(){
+  sheetUrl=document.getElementById('sheet-url').value.trim();
+  localStorage.setItem('scrutinio_sheet_url',sheetUrl);
+}
+function toggleConfig(){
+  const s=document.getElementById('config-section');
+  s.style.display=s.style.display==='none'?'block':'none';
+}
+
+// Mostra/nascondi config in base a se l'URL è già impostato
+function initConfig(){
+  const inp=document.getElementById('sheet-url');
+  if(sheetUrl){ inp.value=sheetUrl; document.getElementById('config-section').style.display='none'; document.getElementById('config-toggle').style.display='inline'; }
+}
+
+// Costruisci griglia numerica
+function buildGrid(containerId, liste){
+  const c=document.getElementById(containerId);
+  liste.forEach(l=>{
+    const d=document.createElement('div');
+    d.className='num-field';
+    d.innerHTML=`<label>${l.n}</label>
+      <div class="num-input-wrap">
+        <button class="num-btn" onclick="adj('${l.id}',-1)">−</button>
+        <input class="num-input" type="number" id="${l.id}" value="0" min="0" oninput="updateTot()">
+        <button class="num-btn" onclick="adj('${l.id}',1)">+</button>
+      </div>`;
+    c.appendChild(d);
+  });
+}
+
+function adj(id, delta){
+  const el=document.getElementById(id);
+  if(!el) return;
+  const v=Math.max(0,(parseInt(el.value)||0)+delta);
+  el.value=v;
+  calcValidi();
+  updateTot();
+}
+
+function calcValidi(){
+  const v=parseInt(document.getElementById('votanti').value)||0;
+  const n=parseInt(document.getElementById('nulle').value)||0;
+  document.getElementById('validi').value=Math.max(0,v-n);
+}
+
+function sumIds(ids){ return ids.reduce((a,id)=>a+(parseInt(document.getElementById(id)?.value)||0),0); }
+function fmt(n){ return Math.round(n).toLocaleString('it-IT'); }
+
+function updateTot(){
+  const totSind=sumIds(['g_sind','c_sind','gal_sind','pel_sind']);
+  const totCS=sumIds(LISTE_CS.map(l=>l.id));
+  const totCD=sumIds(LISTE_CD.map(l=>l.id));
+  const totGal=sumIds(LISTE_GAL.map(l=>l.id));
+  const totPel=sumIds(LISTE_PEL.map(l=>l.id));
+  const totListe=totCS+totCD+totGal+totPel;
+  const validi=parseInt(document.getElementById('validi').value)||0;
+
+  document.getElementById('tot-sind').textContent=fmt(totSind);
+  document.getElementById('tot-cs').textContent=fmt(totCS);
+  document.getElementById('tot-cd').textContent=fmt(totCD);
+  document.getElementById('tot-gal').textContent=fmt(totGal);
+  document.getElementById('tot-pel').textContent=fmt(totPel);
+  document.getElementById('tot-liste-gen').textContent=fmt(totListe);
+
+  // Segnali di allerta
+  const totSindEl=document.getElementById('tot-sind');
+  totSindEl.style.color=validi>0&&totSind>validi?'var(--red)':totSind>0?'var(--green)':'var(--t)';
+  const totListeEl=document.getElementById('tot-liste-gen');
+  totListeEl.style.color=validi>0&&totListe>validi?'var(--red)':totListe>0?'var(--green)':'var(--t)';
+
+  const diff=totListe-totSind;
+  const noteEl=document.getElementById('diff-note');
+  if(totListe>0||totSind>0){
+    noteEl.textContent=`Differenza liste/sindaco: ${diff>=0?'+':''}${fmt(diff)} voti`;
+    noteEl.style.color=Math.abs(diff)>50?'#854F0B':'var(--t3)';
+  } else { noteEl.textContent=''; }
+}
+
+function onSezioneChange(){
+  const s=parseInt(document.getElementById('sezione').value)||0;
+  const zona=ZONE[s]||'';
+  document.getElementById('header-sub').textContent=s?`Sezione ${s} — ${zona}`:'Inserimento dati sezione';
+}
+
+function showMsg(type,html){
+  document.getElementById('msg-area').innerHTML=`<div class="alert ${type}" style="margin-bottom:12px">${html}</div>`;
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+// ── INVIO tramite fetch a Google Sheet (via Apps Script URL) ──
+// Oppure costruisce un URL di prefill per Google Form
+async function invia(){
+  const sezione=document.getElementById('sezione').value;
+  if(!sezione){ showMsg('al-err','⚠️ Seleziona il numero di sezione.'); return; }
+
+  const validi=parseInt(document.getElementById('validi').value)||0;
+  const totSind=sumIds(['g_sind','c_sind','gal_sind','pel_sind']);
+  const totListe=sumIds([...LISTE_CS,...LISTE_CD,...LISTE_GAL,...LISTE_PEL].map(l=>l.id));
+
+  // Verifica errori bloccanti
+  if(validi>0&&totSind>validi){ document.getElementById('verifica-area').innerHTML=`<div class="alert al-err">⚠️ Voti sindaco (${fmt(totSind)}) superano i voti validi (${fmt(validi)}). Correggi prima di inviare.</div>`; return; }
+  if(validi>0&&totListe>validi){ document.getElementById('verifica-area').innerHTML=`<div class="alert al-err">⚠️ Voti liste (${fmt(totListe)}) superano i voti validi (${fmt(validi)}). Correggi prima di inviare.</div>`; return; }
+  document.getElementById('verifica-area').innerHTML='';
+
+  // Costruisce il payload
+  const payload={
+    sezione, zona:ZONE[sezione]||'',
+    votanti:document.getElementById('votanti').value||0,
+    nulle:document.getElementById('nulle').value||0,
+    validi:validi,
+    g_sind:document.getElementById('g_sind').value||0,
+    c_sind:document.getElementById('c_sind').value||0,
+    gal_sind:document.getElementById('gal_sind').value||0,
+    pel_sind:document.getElementById('pel_sind').value||0,
+  };
+  [...LISTE_CS,...LISTE_CD,...LISTE_GAL,...LISTE_PEL].forEach(l=>{
+    payload[l.id]=document.getElementById(l.id)?.value||0;
+  });
+  payload.timestamp=new Date().toLocaleString('it-IT');
+
+  // Determina metodo di invio
+  if(sheetUrl && sheetUrl.includes('script.google.com')){
+    // Apps Script URL → POST JSON
+    await inviaAppsScript(payload);
+  } else if(sheetUrl && sheetUrl.includes('docs.google.com/spreadsheets')){
+    // Sheet CSV URL → non si può scrivere direttamente, apri Google Form
+    showMsg('al-warn','ℹ️ Per inviare dati usa il link Google Form fornito dal coordinatore.');
+  } else {
+    // Fallback: copia dati negli appunti + mostra riepilogo
+    inviaClipboard(payload);
+  }
+}
+
+async function inviaAppsScript(payload){
+  const btn=document.getElementById('btn-invia');
+  btn.disabled=true; btn.innerHTML='⏳ Invio in corso...';
+  try{
+    const res=await fetch(sheetUrl,{method:'POST',body:JSON.stringify(payload)});
+    const data=await res.json();
+    if(data.ok){
+      showMsg('al-ok',`✅ <strong>Sezione ${payload.sezione} inviata</strong> correttamente alle ${new Date().toLocaleTimeString('it-IT')}. Puoi chiudere questa pagina.`);
+      btn.innerHTML='✅ Inviato';
+    } else throw new Error(data.error);
+  }catch(err){
+    showMsg('al-err',`❌ Errore: ${err.message}`);
+    btn.disabled=false; btn.innerHTML='📤 Riprova invio';
+  }
+}
+
+function inviaClipboard(payload){
+  // Costruisce testo formattato per copia-incolla
+  const lines=[
+    `📊 SCRUTINIO CARINI 2026 — Sezione ${payload.sezione} (${payload.zona})`,
+    `🕐 ${payload.timestamp}`,
+    ``,
+    `AFFLUENZA: Votanti ${payload.votanti} | Non validi ${payload.nulle} | Validi ${payload.validi}`,
+    ``,
+    `SINDACO:`,
+    `  Gambino: ${payload.g_sind}`,
+    `  Covello: ${payload.c_sind}`,
+    `  Gallina: ${payload.gal_sind}`,
+    `  Pellerito: ${payload.pel_sind}`,
+    ``,
+    `LISTE CS: ${LISTE_CS.map(l=>`${l.n}: ${payload[l.id]}`).join(' | ')}`,
+    `LISTE CD: ${LISTE_CD.map(l=>`${l.n}: ${payload[l.id]}`).join(' | ')}`,
+    `GALLINA: ${LISTE_GAL.map(l=>`${l.n}: ${payload[l.id]}`).join(' | ')}`,
+    `PELLERITO: ${LISTE_PEL.map(l=>`${l.n}: ${payload[l.id]}`).join(' | ')}`,
+  ].join('\n');
+
+  if(navigator.clipboard){
+    navigator.clipboard.writeText(lines).then(()=>{
+      showMsg('al-ok',`✅ <strong>Dati sezione ${payload.sezione} copiati negli appunti!</strong> Incollali nella chat WhatsApp del coordinatore o nella email indicata.`);
+    }).catch(()=>{ showFallback(lines,payload.sezione); });
+  } else { showFallback(lines,payload.sezione); }
+}
+
+function showFallback(lines,sezione){
+  document.getElementById('msg-area').innerHTML=`
+    <div class="alert al-ok">
+      <strong>✅ Dati pronti — Sezione ${sezione}</strong><br>
+      Seleziona tutto il testo qui sotto, copialo e mandalo al coordinatore:
+      <textarea style="width:100%;margin-top:8px;padding:8px;font-size:11px;font-family:monospace;border:1px solid rgba(0,0,0,.1);border-radius:6px;background:#fff;color:#1a1a18;height:120px" readonly>${lines}</textarea>
+    </div>`;
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+// ── INIT ─────────────────────────────────────────────────────
+buildGrid('grid-cs',LISTE_CS);
+buildGrid('grid-cd',LISTE_CD);
+buildGrid('grid-gal',LISTE_GAL);
+buildGrid('grid-pel',LISTE_PEL);
+initConfig();
+</script>
+</body>
+</html>
