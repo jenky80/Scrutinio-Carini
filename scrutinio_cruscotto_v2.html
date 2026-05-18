@@ -102,12 +102,40 @@ tbody tr:hover td{background:var(--s2)}
 
 <div id="alert-area"></div>
 
-<!-- KPI -->
+<!-- KPI RIGA 1 -->
 <div class="grid4">
   <div class="metric"><div class="lbl">Sezioni scrutinate</div><div class="val" id="kpi-sez">—</div><div class="sub" id="kpi-sez-pct">in attesa dati</div></div>
   <div class="metric"><div class="lbl">Votanti rilevati</div><div class="val" id="kpi-vot">—</div><div class="sub" id="kpi-aff">—</div></div>
   <div class="metric"><div class="lbl">Soglia 40%+1</div><div class="val" style="color:var(--green)" id="kpi-soglia">—</div><div class="sub">sui voti validi</div></div>
   <div class="metric"><div class="lbl">In testa</div><div class="val" style="font-size:16px" id="kpi-leader">—</div><div class="sub" id="kpi-gap">—</div></div>
+</div>
+
+<!-- AFFLUENZA IN TEMPO REALE -->
+<div class="card">
+  <div class="ct">Affluenza in tempo reale</div>
+  <div style="display:flex;align-items:center;gap:16px;margin-bottom:10px;flex-wrap:wrap">
+    <div style="display:flex;gap:8px;align-items:baseline">
+      <span style="font-size:28px;font-weight:600;font-family:'IBM Plex Mono',monospace;color:var(--green)" id="aff-pct">—</span>
+      <span style="font-size:13px;color:var(--t2)">affluenza stimata</span>
+    </div>
+    <div style="display:flex;gap:16px;font-size:12px;flex-wrap:wrap">
+      <span style="color:var(--t2)">Votanti: <strong id="aff-vot" style="color:var(--t);font-family:'IBM Plex Mono',monospace">—</strong></span>
+      <span style="color:var(--t2)">Non validi: <strong id="aff-nv" style="color:var(--t);font-family:'IBM Plex Mono',monospace">—</strong></span>
+      <span style="color:var(--t2)">Validi: <strong id="aff-val" style="color:var(--green);font-family:'IBM Plex Mono',monospace">—</strong></span>
+      <span style="color:var(--t2)">Elettori totali: <strong style="color:var(--t);font-family:'IBM Plex Mono',monospace">38.787</strong></span>
+    </div>
+  </div>
+  <!-- Barra affluenza -->
+  <div style="background:var(--s2);border-radius:4px;height:22px;overflow:hidden;position:relative;margin-bottom:6px">
+    <div id="aff-bar" style="height:100%;background:var(--green);border-radius:4px;transition:width .6s ease;width:0%"></div>
+    <div style="position:absolute;top:0;bottom:0;right:0;left:0;display:flex;align-items:center;padding:0 10px;font-size:11px;font-weight:600;color:var(--t2)" id="aff-bar-lbl">In attesa dati...</div>
+  </div>
+  <!-- Mini breakdown bianche/nulle -->
+  <div style="display:flex;gap:16px;font-size:11px;color:var(--t3)">
+    <span>Schede bianche: <strong id="aff-bianche" style="font-family:'IBM Plex Mono',monospace">—</strong></span>
+    <span>Schede nulle: <strong id="aff-nulle" style="font-family:'IBM Plex Mono',monospace">—</strong></span>
+    <span style="margin-left:auto;color:var(--t3)">Su sezioni scrutinate: <strong id="aff-sez-sub" style="font-family:'IBM Plex Mono',monospace">—</strong> iscritti</span>
+  </div>
 </div>
 
 <!-- CANDIDATI -->
@@ -235,16 +263,16 @@ const CANDS=[
 // 29=TotListe(formula), 30=Diff(formula), 31=Note
 const COL={
   sezione:0,
-  votanti:1, nulle:2, validi:3,
-  gambino:4, covello:5, gallina:6, pellerito:7,
-  totCS:8,
-  cs1:9, cs2:10, cs3:11, cs4:12, cs5:13, cs6:14,
-  totCD:15,
-  cd1:16, cd2:17, cd3:18, cd4:19, cd5:20, cd6:21, cd7:22, cd8:23,
-  totGal:24,
-  alt1:25, alt4:26, alt5:27,
-  alt3:28,
-  totListe:29, diff:30, note:31
+  votanti:1, bianche:2, nulle:3, nonval:4, validi:5,
+  gambino:6, covello:7, gallina:8, pellerito:9,
+  totCS:10,
+  cs1:11, cs2:12, cs3:13, cs4:14, cs5:15, cs6:16,
+  totCD:17,
+  cd1:18, cd2:19, cd3:20, cd4:21, cd5:22, cd6:23, cd7:24, cd8:25,
+  totGal:26,
+  alt1:27, alt4:28, alt5:29,
+  alt3:30,
+  totListe:31, diff:32, note:33
 };
 
 let csvUrl=localStorage.getItem('scrutinio_csv_url')||'';
@@ -335,7 +363,7 @@ function renderDashboard(allRows){
   const nSez=scrutinate.length;
 
   // Totali
-  let totVot=0,totVal=0,totNul=0;
+  let totVot=0,totVal=0,totNul=0,totBianche=0;
   let totSind={gambino:0,covello:0,gallina:0,pellerito:0};
   const totListe={};LISTE.forEach(l=>totListe[l.id]=0);
   let eletScrutin=0;
@@ -346,6 +374,7 @@ function renderDashboard(allRows){
     totVot+=parseInt(r[COL.votanti])||0;
     totVal+=parseInt(r[COL.validi])||0;
     totNul+=parseInt(r[COL.nulle])||0;
+    totBianche+=parseInt(r[COL.bianche])||0;
     totSind.gambino+=parseInt(r[COL.gambino])||0;
     totSind.covello+=parseInt(r[COL.covello])||0;
     totSind.gallina+=parseInt(r[COL.gallina])||0;
@@ -365,6 +394,25 @@ function renderDashboard(allRows){
   document.getElementById('kpi-vot').textContent=fmt(totVot);
   document.getElementById('kpi-aff').textContent=affStimata?'aff. ~'+affStimata+'%':'—';
   document.getElementById('kpi-soglia').textContent=soglia>0?fmt(soglia):'—';
+
+  // AFFLUENZA CARD
+  const totNonVal = totBianche + totNul;
+  const affPct = eletScrutin>0 ? (totVot/eletScrutin*100) : 0;
+  const affPctTot = TOT_ELETTORI>0 ? (totVot/TOT_ELETTORI*100) : 0;
+  document.getElementById('aff-pct').textContent = affPct>0 ? affPct.toFixed(1)+'%' : '—';
+  document.getElementById('aff-vot').textContent = fmt(totVot);
+  document.getElementById('aff-nv').textContent  = fmt(totNonVal);
+  document.getElementById('aff-val').textContent  = fmt(totVal);
+  document.getElementById('aff-bianche').textContent = fmt(totBianche);
+  document.getElementById('aff-nulle').textContent   = fmt(totNul);
+  document.getElementById('aff-sez-sub').textContent = fmt(eletScrutin);
+  // Barra: larghezza = % sui totali elettori
+  const barW = Math.min(100, affPctTot);
+  document.getElementById('aff-bar').style.width = barW+'%';
+  document.getElementById('aff-bar-lbl').textContent =
+    totVot>0
+      ? `${fmt(totVot)} votanti su ${fmt(TOT_ELETTORI)} iscritti (${affPctTot.toFixed(1)}% totale · ${affPct.toFixed(1)}% nelle sezioni scrutinate)`
+      : 'In attesa dati...';
 
   const sortedCands=[...Object.entries(totSind)].sort((a,b)=>b[1]-a[1]);
   const leaderKey=sortedCands[0][0];
