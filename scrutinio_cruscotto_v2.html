@@ -100,22 +100,6 @@ tbody tr:hover td{background:var(--s2)}
 
 <div class="content">
 
-<!-- CONFIG -->
-<div class="config-card" id="config-area">
-  <div class="config-title">⚙️ Collega Google Sheet</div>
-  <div class="config-row">
-    <input type="text" id="csv-url" placeholder="Incolla qui il link CSV del Google Sheet..." oninput="saveUrl()">
-    <button class="btn btn-primary" onclick="fetchData()">▶ Connetti</button>
-  </div>
-  <div class="config-steps">
-    <strong style="color:var(--t)">Come ottenere il link CSV:</strong><br>
-    1. Apri il Google Sheet collegato al Form → <strong>Condividi → Chiunque con il link → Visualizzatore</strong><br>
-    2. Copia l'ID dalla URL: <code>docs.google.com/spreadsheets/d/<strong>[ID]</strong>/edit</code><br>
-    3. Costruisci il link: <code>https://docs.google.com/spreadsheets/d/<strong>[ID]</strong>/export?format=csv&gid=0</code><br>
-    4. Incollalo sopra e clicca Connetti
-  </div>
-</div>
-
 <div id="alert-area"></div>
 
 <!-- KPI -->
@@ -182,6 +166,21 @@ tbody tr:hover td{background:var(--s2)}
   </div>
 </div>
 
+<!-- CONFIG — in fondo -->
+<div class="config-card" id="config-area" style="margin-top:8px">
+  <div class="config-title">⚙️ Collega Google Sheet</div>
+  <div class="config-row">
+    <input type="text" id="csv-url" placeholder="Incolla qui il link CSV del Google Sheet..." oninput="saveUrl()">
+    <button class="btn btn-primary" onclick="fetchData()">▶ Connetti</button>
+  </div>
+  <div class="config-steps">
+    <strong style="color:var(--t)">Come ottenere il link CSV:</strong><br>
+    1. Apri il Google Sheet → vai sul foglio <strong>"Inserimento Dati"</strong> → copia il gid dalla URL<br>
+    2. Costruisci: <code>https://docs.google.com/spreadsheets/d/<strong>[ID]</strong>/export?format=csv&gid=<strong>[gid]</strong></code><br>
+    3. Incollalo sopra e clicca Connetti — si aggiorna ogni 30 secondi
+  </div>
+</div>
+
 </div><!-- /content -->
 
 <script>
@@ -217,19 +216,35 @@ const CANDS=[
   {id:'pellerito',n:'Pellerito',col:'#888780'},
 ];
 
-// ── COLONNE FORM (ordine domande nel Sheet) ──────────────────────
-// Il Google Form genera queste colonne nell'ordine esatto delle domande:
-// 0:Timestamp 1:Sezione 2:Nome 3:Votanti 4:Nulle 5:Validi
-// 6:Gambino_sind 7:Covello_sind 8:Gallina_sind 9:Pellerito_sind
-// 10:cs1 11:cs2 12:cs3 13:cs4 14:cs5 15:cs6
-// 16:cd1 17:cd2 18:cd3 19:cd4 20:cd5 21:cd6 22:cd7 23:cd8
-// 24:alt1 25:alt4 26:alt5 27:alt3 28:Note
+// ── COLONNE EXCEL — "Inserimento Dati" ───────────────────────────
+// Struttura foglio Excel caricato su Google Sheets:
+// Riga 1: titolo, Riga 2: istruzioni, Riga 3: gruppi, Riga 4: intestazioni
+// Righe 5-31: dati sezioni 1-27, Riga 32: totali
+//
+// Quando esportato come CSV da Google Sheets (foglio "Inserimento Dati"):
+// la riga 4 diventa la HEADER del CSV (riga 0 nel parser)
+// le righe 5-31 diventano le righe dati
+//
+// Colonne (0-indexed dal CSV):
+// 0=Sezione, 1=Votanti, 2=NonValidi, 3=Validi(formula),
+// 4=Gambino_sind, 5=Covello_sind, 6=Gallina_sind, 7=Pellerito_sind,
+// 8=TotCS(formula), 9=cs1, 10=cs2, 11=cs3, 12=cs4, 13=cs5, 14=cs6,
+// 15=TotCD(formula), 16=cd1, 17=cd2, 18=cd3, 19=cd4, 20=cd5, 21=cd6, 22=cd7, 23=cd8,
+// 24=TotGal(formula), 25=alt1, 26=alt4, 27=alt5,
+// 28=alt3(Pellerito lista),
+// 29=TotListe(formula), 30=Diff(formula), 31=Note
 const COL={
-  timestamp:0, sezione:1, nome:2, votanti:3, nulle:4, validi:5,
-  gambino:6, covello:7, gallina:8, pellerito:9,
-  cs1:10,cs2:11,cs3:12,cs4:13,cs5:14,cs6:15,
-  cd1:16,cd2:17,cd3:18,cd4:19,cd5:20,cd6:21,cd7:22,cd8:23,
-  alt1:24,alt4:25,alt5:26,alt3:27, note:28
+  sezione:0,
+  votanti:1, nulle:2, validi:3,
+  gambino:4, covello:5, gallina:6, pellerito:7,
+  totCS:8,
+  cs1:9, cs2:10, cs3:11, cs4:12, cs5:13, cs6:14,
+  totCD:15,
+  cd1:16, cd2:17, cd3:18, cd4:19, cd5:20, cd6:21, cd7:22, cd8:23,
+  totGal:24,
+  alt1:25, alt4:26, alt5:27,
+  alt3:28,
+  totListe:29, diff:30, note:31
 };
 
 let csvUrl=localStorage.getItem('scrutinio_csv_url')||'';
@@ -247,8 +262,8 @@ function fmt(n){return Math.round(n||0).toLocaleString('it-IT');}
 function parseCSV(text){
   const lines=text.split('\n').filter(l=>l.trim());
   if(lines.length<2) return [];
-  return lines.slice(1).map(line=>{
-    // Handle quoted fields
+
+  function parseLine(line){
     const cols=[];
     let cur='',inQ=false;
     for(let i=0;i<line.length;i++){
@@ -259,7 +274,24 @@ function parseCSV(text){
     }
     cols.push(cur.trim());
     return cols;
-  }).filter(row=>row.length>1&&row[COL.sezione]);
+  }
+
+  // Quando Google Sheets esporta CSV, le righe del foglio Excel diventano:
+  // Riga 1 (idx 0): titolo "🗳️ SCRUTINIO CARINI 2026..."
+  // Riga 2 (idx 1): istruzioni
+  // Riga 3 (idx 2): gruppi
+  // Riga 4 (idx 3): intestazioni colonne ← HEADER
+  // Righe 5-31 (idx 4-30): dati sezioni 1-27
+  // Riga 32 (idx 31): TOTALE ← da escludere
+  //
+  // Filtriamo: prendiamo solo le righe dove col[0] è un numero tra 1 e 27
+
+  return lines
+    .map(l => parseLine(l))
+    .filter(cols => {
+      const s = parseInt(cols[0]);
+      return !isNaN(s) && s >= 1 && s <= 27;
+    });
 }
 
 // ── FETCH DATA ────────────────────────────────────────────────────
@@ -288,11 +320,19 @@ function renderDashboard(allRows){
   // Prendi l'ultima riga per ogni sezione (in caso di correzioni)
   const latest={};
   allRows.forEach(row=>{
-    const s=row[COL.sezione];
-    if(s) latest[s]=row; // sovrascrive — l'ultima è la più recente
+    const s=String(parseInt(row[COL.sezione])||'');
+    if(s && s!=='NaN') latest[s]=row;
   });
   const rows=Object.values(latest);
-  const nSez=rows.length;
+
+  // Conta solo le sezioni con votanti > 0 E almeno un voto sindaco > 0
+  const scrutinate=rows.filter(r=>{
+    const vot=parseInt(r[COL.votanti])||0;
+    const sind=(parseInt(r[COL.gambino])||0)+(parseInt(r[COL.covello])||0)+
+               (parseInt(r[COL.gallina])||0)+(parseInt(r[COL.pellerito])||0);
+    return vot>0 && sind>0;
+  });
+  const nSez=scrutinate.length;
 
   // Totali
   let totVot=0,totVal=0,totNul=0;
@@ -300,7 +340,7 @@ function renderDashboard(allRows){
   const totListe={};LISTE.forEach(l=>totListe[l.id]=0);
   let eletScrutin=0;
 
-  rows.forEach(r=>{
+  scrutinate.forEach(r=>{
     const s=parseInt(r[COL.sezione])||0;
     eletScrutin+=ELETTORI_SEZ[s]||0;
     totVot+=parseInt(r[COL.votanti])||0;
@@ -377,16 +417,16 @@ function renderDashboard(allRows){
   updateProg(rows);
   updateListe(totListe,scaleFactor);
 
-  // Griglia sezioni
-  const scrutinate=new Set(rows.map(r=>parseInt(r[COL.sezione])));
+  // Griglia sezioni — verde = votanti > 0
+  const scrutinateSet=new Set(scrutinate.map(r=>parseInt(r[COL.sezione])));
   document.getElementById('sez-grid').innerHTML=Array.from({length:27},(_,i)=>i+1).map(s=>`
-    <div class="sez-item ${scrutinate.has(s)?'ok':''}">
+    <div class="sez-item ${scrutinateSet.has(s)?'ok':''}">
       <div class="sez-lbl">${ZONE[s]?.split(' ')[0]?.slice(0,3)||''}</div>
       <div class="sez-num">${s}</div>
     </div>`).join('');
 
   // Tabella sezioni
-  document.getElementById('tb-sezioni').innerHTML=rows
+  document.getElementById('tb-sezioni').innerHTML=scrutinate
     .sort((a,b)=>parseInt(a[COL.sezione])-parseInt(b[COL.sezione]))
     .map(r=>{
       const s=parseInt(r[COL.sezione])||0;
