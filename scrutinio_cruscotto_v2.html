@@ -279,24 +279,32 @@ const VOT2020 = {
   25:347,26:238,27:277
 };
 
-// Mapping colonne del CSV (0-indexed)
-// Il CSV dal foglio "voti sindaci per sezione" ha la stessa struttura del XLS
-// Riga 0: intestazioni riga 1 (2026, Aventi Diritto, ecc.)
-// Riga 1: intestazioni riga 2 (Sez., Voti, %, ecc.)  
-// Righe 2-28: dati sezioni 1-27
-// Col: 0=Sez, 1=AD, 3=Votanti, 5=Aff%, 7=GamVoti, 8=Gam%, 11=CovVoti, 12=Cov%,
-//      15=GalVoti, 16=Gal%, 19=PelVoti, 20=Pel%, 23=TotSind,
-//      24=Bianche, 25=Nulle, 27=TotNV, 28=Spoglio, 29=MancN, 30=MancPct
+// Mapping colonne REALE dal CSV (0-indexed, verificato sul file)
+// col0=Sez, col1=AD(sez), col2=AD(zona), col3=Votanti, col4=Votanti(zona)
+// col5=Affluenza%, col6=Target%
+// col7=GamVoti, col8=GamVoti2, col9=Gam%, col10=Gam%2
+// col11=CovVoti, col12=CovVoti2, col13=Cov%, col14=Cov%2
+// col15=GalVoti, col16=GalVoti2, col17=Gal%, col18=Gal%2
+// col19=PelVoti(vuoto?), col20=PelVoti2, col21=Pel%, col22=Pel%2
+// col23=Bianche, col24=Nulle, col25=Cont, col26=TotNV, col27=TotSind, col28=TotSind2
+// col29=Spoglio(votanti o voti), col30=Spoglio%
+// col40=Votanti2020
 const C = {
-  sez:0,ad:1,vot:3,aff:5,
-  gam:7,gam_pct:8,
-  cov:11,cov_pct:12,
-  gal:15,gal_pct:16,
-  pel:19,pel_pct:20,
-  tot_sind:23,
-  bianche:24,nulle:25,tot_nv:27,
-  spoglio:28,manc_n:29,manc_pct:30
+  sez:0, ad:1, vot:3, aff:5,
+  gam:7, gam_pct:9,
+  cov:11, cov_pct:13,
+  gal:15, gal_pct:17,
+  pel:20, pel_pct:21,
+  bianche:23, nulle:24, cont:25, tot_nv:26,
+  tot_sind:27, spoglio:29, spoglio_pct:30,
+  vot2020:40
 };
+
+function parseNum(v){
+  if(!v||v===''||v==='#REF!'||v==='#DIV/0!') return 0;
+  // Gestisce formato italiano: "1.797" → 1797, "29,0%" → 29.0
+  return parseFloat(String(v).replace(/\./g,'').replace(',','.').replace('%',''))||0;
+}
 
 const CANDS = [
   {k:'gam',n:'Gambino',    col:'#4A9FE0',col2:'rgba(74,159,224,.85)'},
@@ -357,7 +365,7 @@ function render(rows){
   const latest={};
   rows.forEach(r=>{ const s=String(parseInt(r[C.sez])||''); if(s) latest[s]=r; });
   const allRows = Object.values(latest);
-  const scrutinate = allRows.filter(r=>(parseFloat(r[C.spoglio])||0)>0);
+  const scrutinate = allRows.filter(r=>parseNum(r[C.vot])>0);
   const nSez = scrutinate.length;
 
   // Totali
@@ -367,17 +375,16 @@ function render(rows){
   scrutinate.forEach(r=>{
     const s=parseInt(r[C.sez])||0;
     eletScrutin += ELETTORI_SEZ[s]||0;
-    totVot  += parseInt(r[C.vot])||0;
-    totBia  += parseInt(r[C.bianche])||0;
-    totNul  += parseInt(r[C.nulle])||0;
-    totNV   += parseInt(r[C.tot_nv])||0;
-    totSpog += parseFloat(r[C.spoglio])||0;
-    totManc += parseInt(r[C.manc_n])||0;
-    totG    += parseInt(r[C.gam])||0;
-    totC    += parseInt(r[C.cov])||0;
-    totGal  += parseInt(r[C.gal])||0;
-    totPel  += parseInt(r[C.pel])||0;
-    totSind += parseInt(r[C.tot_sind])||0;
+    totVot  += parseNum(r[C.vot]);
+    totBia  += parseNum(r[C.bianche]);
+    totNul  += parseNum(r[C.nulle]);
+    totNV   += parseNum(r[C.tot_nv]);
+    totSpog += parseNum(r[C.spoglio]);
+    totG    += parseNum(r[C.gam]);
+    totC    += parseNum(r[C.cov]);
+    totGal  += parseNum(r[C.gal]);
+    totPel  += parseNum(r[C.pel]);
+    totSind += parseNum(r[C.tot_sind]);
   });
 
   if(totSind===0) totSind=totG+totC+totGal+totPel;
@@ -496,28 +503,28 @@ function render(rows){
   // Tabella dettaglio
   document.getElementById('tb-sez').innerHTML=allRows
     .sort((a,b)=>parseInt(a[C.sez])-parseInt(b[C.sez]))
-    .filter(r=>(parseFloat(r[C.spoglio])||0)>0)
+    .filter(r=>parseNum(r[C.vot])>0)
     .map(r=>{
       const s=parseInt(r[C.sez])||0;
-      const spog=parseFloat(r[C.spoglio])||0;
+      const spog=parseNum(r[C.spoglio_pct]);
       return `<tr>
         <td style="font-weight:600">${s}</td>
         <td style="font-size:11px;color:var(--t2)">${ZONE[s]||''}</td>
         <td style="font-family:'IBM Plex Mono',monospace">${fmt(ELETTORI_SEZ[s])}</td>
-        <td style="font-family:'IBM Plex Mono',monospace">${fmt(r[C.vot])}</td>
-        <td style="font-family:'IBM Plex Mono',monospace">${fmtPct(r[C.aff])}</td>
-        <td style="font-family:'IBM Plex Mono',monospace;color:#4A9FE0;font-weight:600">${fmt(r[C.gam])}</td>
-        <td style="font-family:'IBM Plex Mono',monospace;color:#4A9FE0">${fmtPct(r[C.gam_pct])}</td>
-        <td style="font-family:'IBM Plex Mono',monospace;color:#F5B942;font-weight:600">${fmt(r[C.cov])}</td>
-        <td style="font-family:'IBM Plex Mono',monospace;color:#F5B942">${fmtPct(r[C.cov_pct])}</td>
-        <td style="font-family:'IBM Plex Mono',monospace;color:#7FC97A">${fmt(r[C.gal])}</td>
-        <td style="font-family:'IBM Plex Mono',monospace;color:#7FC97A">${fmtPct(r[C.gal_pct])}</td>
-        <td style="font-family:'IBM Plex Mono',monospace;color:#9b9b92">${fmt(r[C.pel])}</td>
-        <td style="font-family:'IBM Plex Mono',monospace;color:#9b9b92">${fmtPct(r[C.pel_pct])}</td>
-        <td style="font-family:'IBM Plex Mono',monospace">${fmt(r[C.bianche])}</td>
-        <td style="font-family:'IBM Plex Mono',monospace">${fmt(r[C.nulle])}</td>
+        <td style="font-family:'IBM Plex Mono',monospace">${fmt(parseNum(r[C.vot]))}</td>
+        <td style="font-family:'IBM Plex Mono',monospace">${parseNum(r[C.aff]).toFixed(1)}%</td>
+        <td style="font-family:'IBM Plex Mono',monospace;color:#4A9FE0;font-weight:600">${fmt(parseNum(r[C.gam]))}</td>
+        <td style="font-family:'IBM Plex Mono',monospace;color:#4A9FE0">${parseNum(r[C.gam_pct]).toFixed(1)}%</td>
+        <td style="font-family:'IBM Plex Mono',monospace;color:#F5B942;font-weight:600">${fmt(parseNum(r[C.cov]))}</td>
+        <td style="font-family:'IBM Plex Mono',monospace;color:#F5B942">${parseNum(r[C.cov_pct]).toFixed(1)}%</td>
+        <td style="font-family:'IBM Plex Mono',monospace;color:#7FC97A">${fmt(parseNum(r[C.gal]))}</td>
+        <td style="font-family:'IBM Plex Mono',monospace;color:#7FC97A">${parseNum(r[C.gal_pct]).toFixed(1)}%</td>
+        <td style="font-family:'IBM Plex Mono',monospace;color:#9b9b92">${fmt(parseNum(r[C.pel]))}</td>
+        <td style="font-family:'IBM Plex Mono',monospace;color:#9b9b92">${parseNum(r[C.pel_pct]).toFixed(1)}%</td>
+        <td style="font-family:'IBM Plex Mono',monospace">${fmt(parseNum(r[C.bianche]))}</td>
+        <td style="font-family:'IBM Plex Mono',monospace">${fmt(parseNum(r[C.nulle]))}</td>
         <td style="font-family:'IBM Plex Mono',monospace;color:${spog>=100?'var(--green)':'var(--amber)'}">${spog>0?spog.toFixed(0)+'%':'—'}</td>
-        <td style="font-family:'IBM Plex Mono',monospace;color:var(--t3)">${fmt(r[C.manc_n])}</td>
+        <td style="font-family:'IBM Plex Mono',monospace;color:var(--t3)">${fmt(parseNum(r[C.manc_n])||0)}</td>
       </tr>`;
     }).join('');
 }
