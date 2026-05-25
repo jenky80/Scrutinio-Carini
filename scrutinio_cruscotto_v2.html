@@ -126,6 +126,29 @@ tbody tr:hover td{background:var(--s2)}
 
 <div id="alert-area"></div>
 
+<!-- BOX AFFLUENZA TOTALE -->
+<div style="background:linear-gradient(135deg,rgba(127,201,122,.12) 0%,rgba(74,159,224,.08) 100%);border:1px solid rgba(127,201,122,.25);border-radius:10px;padding:16px 20px;margin-bottom:16px;display:flex;align-items:center;gap:24px;flex-wrap:wrap">
+  <div>
+    <div style="font-size:10px;font-family:'IBM Plex Mono',monospace;text-transform:uppercase;letter-spacing:.1em;color:var(--t2);margin-bottom:4px">Affluenza totale</div>
+    <div style="display:flex;align-items:baseline;gap:10px">
+      <span style="font-size:48px;font-weight:700;font-family:'IBM Plex Mono',monospace;color:var(--green);line-height:1" id="aff-big">—</span>
+      <span style="font-size:14px;color:var(--t2)">su 38.787 iscritti</span>
+    </div>
+  </div>
+  <div style="flex:1;min-width:200px">
+    <div style="background:var(--s2);border-radius:6px;height:28px;overflow:hidden;position:relative;margin-bottom:6px">
+      <div id="aff-big-bar" style="height:100%;background:linear-gradient(90deg,#7FC97A,#4A9FE0);border-radius:6px;transition:width .8s ease;width:0%"></div>
+      <div style="position:absolute;inset:0;display:flex;align-items:center;padding:0 12px;font-size:12px;font-weight:600;color:var(--t2)" id="aff-big-lbl">In attesa dati...</div>
+    </div>
+    <div style="display:flex;gap:16px;font-size:11px;color:var(--t3)">
+      <span>Votanti: <strong id="aff-big-vot" style="font-family:'IBM Plex Mono',monospace;color:var(--t)">—</strong></span>
+      <span>Validi: <strong id="aff-big-val" style="font-family:'IBM Plex Mono',monospace;color:var(--green)">—</strong></span>
+      <span>Bianche: <strong id="aff-big-bia" style="font-family:'IBM Plex Mono',monospace">—</strong></span>
+      <span>Nulle: <strong id="aff-big-nul" style="font-family:'IBM Plex Mono',monospace">—</strong></span>
+    </div>
+  </div>
+</div>
+
 <!-- KPI -->
 <div class="g4">
   <div class="metric"><div class="lbl">Sezioni scrutinate</div><div class="val" id="kpi-sez">—</div><div class="sub" id="kpi-sez-sub">in attesa dati</div></div>
@@ -363,6 +386,18 @@ function render(rows){
   const affPct = eletScrutin>0 ? (totVot/eletScrutin*100) : 0;
   const affPctTot = TOT_ELETTORI>0 ? (totVot/TOT_ELETTORI*100) : 0;
   const soglia = totVal>0 ? Math.floor(totVal*0.40)+1 : 0;
+
+  // BOX AFFLUENZA TOTALE
+  const affTotPct = affPctTot>0 ? affPctTot.toFixed(1)+'%' : '—';
+  document.getElementById('aff-big').textContent = affTotPct;
+  document.getElementById('aff-big-vot').textContent = fmt(totVot);
+  document.getElementById('aff-big-val').textContent = fmt(totVal);
+  document.getElementById('aff-big-bia').textContent = fmt(totBia);
+  document.getElementById('aff-big-nul').textContent = fmt(totNul);
+  document.getElementById('aff-big-bar').style.width = Math.min(100,affPctTot)+'%';
+  document.getElementById('aff-big-lbl').textContent = totVot>0
+    ? `${fmt(totVot)} votanti · ${affPctTot.toFixed(1)}% del totale iscritti`
+    : 'In attesa dati...';
 
   // KPI
   document.getElementById('kpi-sez').textContent = nSez+'/27';
